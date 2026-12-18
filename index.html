@@ -12,10 +12,10 @@ function save(i,ok){stats[i]=ok?1:-1;try{localStorage.osSession=JSON.stringify(s
 function draw(html){if(vid)vid.pause();app.innerHTML=html;scrollTo(0,0)}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const label=i=>(i<90?'Теория №'+(i+1):'Практика №'+(i-89))
-function home(){
+function home(){if(location.hash==='#videos')history.replaceState(null,'',location.pathname+location.search);
 let n=ids.filter(i=>stats[i]==1).length,m=ids.filter(i=>stats[i]==-1).length
 draw(`<section class="hero"><div><div class="tag">ПОДГОТОВКА К СЕССИИ</div><h1>Проверь себя</h1><p>Освоено ${n} из 150 · Повторить ${m}</p><button onclick="start('mix')">Начать раунд из 10 →</button></div><div class="ring" style="background:conic-gradient(#a7f3d5 ${n*2.4}deg,#3b4071 0)"><div><strong>${Math.round(n/1.5)}%</strong>изучено</div></div></section>
-<div class="grid">${[['01 / 90 вопросов','Теория','Выбирай объяснение','start(1)'],['02 / 60 заданий','Практика','Решай и сверяй шаги','start(2)'],['03 / Linux','Команды','Введи ответ вручную','start(3)'],['04 / Видео','Викторина','8 вопросов с озвучкой','videoQuiz()'],['05 / '+m+' на повтор','Мои ошибки','Попробуй ещё раз','start(4)'],['06 / Все темы','Справочник','Поиск по номеру и теме','book()']].map(t=>`<button class="tile" onclick="${t[3]}"><span>${t[0]} ↗</span>${t[1]}<small>${t[2]}</small></button>`).join('')}</div>`)}
+<button class="tile" style="width:100%;margin-bottom:14px;background:#e6e5ff" onclick="location.hash='videos'"><span>▶ СМОТРЕТЬ</span>Видеоуроки<small>16 коротких тем, разборы и самопроверка</small></button><div class="grid">${[['01 / 90 вопросов','Теория','Выбирай объяснение','start(1)'],['02 / 60 заданий','Практика','Решай и сверяй шаги','start(2)'],['03 / Linux','Команды','Введи ответ вручную','start(3)'],['04 / Видео','Викторина','8 вопросов с озвучкой','videoQuiz()'],['05 / '+m+' на повтор','Мои ошибки','Попробуй ещё раз','start(4)'],['06 / Все темы','Справочник','Поиск по номеру и теме','book()']].map(t=>`<button class="tile" onclick="${t[3]}"><span>${t[0]} ↗</span>${t[1]}<small>${t[2]}</small></button>`).join('')}</div>`)}
 const drills=[['Версия ядра','uname -r',0],['Архитектура машины','uname -m',0],['Время работы системы','uptime',0],['Размер страницы в байтах','getconf PAGE_SIZE',4],['Список активных областей подкачки','swapon --show',8],['Память в удобных единицах','free -h',10],['Все виртуальные машины, включая выключенные','virsh list --all',23],['Сводка по процессору','lscpu',38],['Объём текущей папки с вложениями','du -sh .',30],['Состояние файловой системы текущей папки','df -h .',30],['Установи права rw-r----- для файла demo','chmod 640 demo',12],['Журнал текущей загрузки','journalctl -b',28],['Параметр склонности к подкачке через sysctl','sysctl vm.swappiness',48],['Создай lab/logs вместе с родительской папкой','mkdir -p lab/logs',3],['Список загруженных модулей ядра','lsmod',43]]
 function start(m,list){mode=m;pos=score=0;wrong=[];let pool=m==3?drills.map((_,i)=>i):ids.filter(i=>m==1?i<90:m==2?i>=90:m==4?stats[i]==-1:true)
 round=list||shuffle(pool).sort((a,b)=>m==3?0:(stats[a]||0)-(stats[b]||0)).slice(0,10)
@@ -41,5 +41,20 @@ vid.onplay=()=>{if(['wait','done'].includes(phase))vid.pause()};vid.play().catch
 function videoOpts(){pick('count').textContent='Вопрос '+(pos+1)+' / 8';pick('actions').innerHTML='<p>Выбери команду или число</p>'+tasks[pos][5].map((s,k)=>`<button class="option" onclick="choice(${k})">${k+1} · ${esc(s)}</button>`).join('')}
 function choice(k){let r=tasks[pos],ok=k==r[4];if(ok)score++;phase='answer';vid.currentTime=r[2]+.05;vid.play().catch(()=>{});pick('actions').innerHTML=`<aside class="${ok?'yes':'no'}">${ok?'Верно!':'Правильный ответ — '+esc(r[5][r[4]])}</aside><p>${esc(r[6])}</p><button class="primary" onclick="nextVideo()">${pos==7?'Итог':'Дальше →'}</button>`}
 function nextVideo(){if(++pos==8){draw('<section><h2>Результат — '+score+' из 8</h2><button onclick="videoQuiz()">Пройти ещё раз</button></section>');return}phase='ask';vid.currentTime=tasks[pos][0];videoOpts();vid.play().catch(()=>{})}
-home()
+const lessons=[["Файловый кэш", "videos/01-cache.mp4", "0:20"], ["Драйверы", "videos/02-drivers.mp4", "0:15"], ["Процесс и поток", "videos/03-threads.mp4", "0:16"], ["Планировщик", "videos/04-scheduler.mp4", "0:12"], ["Гонка данных", "videos/05-race.mp4", "0:15"], ["Адрес в памяти", "videos/06-address.mp4", "0:15"], ["Копирование при записи", "videos/07-fork.mp4", "0:16"], ["Память процесса", "videos/08-rss.mp4", "0:13"], ["Подкачка", "videos/09-swap.mp4", "0:16"], ["Нехватка памяти", "videos/10-pressure.mp4", "0:14"], ["Версия Linux", "videos/11-linux.mp4", "0:12"], ["Права доступа", "videos/12-chmod.mp4", "0:12"], ["Место на диске", "videos/13-disk.mp4", "0:13"], ["Виртуализация", "videos/14-kvm.mp4", "0:16"], ["Сеть и диски", "videos/15-network.mp4", "0:12"], ["Диагностика Linux", "videos/16-diagnostics.mp4", "0:16"], ["Разбор 16 тем", "videos/talk.mp4", "4:54"], ["150 заданий без звука", "videos/quiz.mp4", "27:43"], ["Кэш • Евгений", "videos/01-bonus-Evgeny.mp4", "0:17"], ["Кэш • Айдар", "videos/short.mp4", "0:24"], ["Разбор • первая озвучка", "videos/original.mp4", "6:05"]];
+function library(){
+draw('<h2>Видеоуроки</h2><section id="player"><div class="row"><strong id="topic"></strong><button onclick="playLesson((selected+1)%lessons.length)">Дальше →</button></div><video style="margin:15px auto;max-height:49vh;background:#101932" playsinline controls preload="metadata"></video><a id="direct">Открыть видео отдельно ↗</a></section><button class="primary" onclick="home();videoQuiz()">Пройти видеовикторину →</button>'+lessons.map(([title,url,time],i)=>(i===0?'<h2>Короткие уроки</h2>':i===16?'<h2>Разбор и самопроверка</h2>':i===18?'<h2>Другие голоса</h2>':'')+`<button class="option lesson" style="align-items:center" onclick="playLesson(${i})"><b>${i<16?String(i+1).padStart(2,'0'):'▶'}</b>${title}<small style="margin-left:auto">${time}</small></button>`).join(''))
+vid=document.querySelector('video');playLesson(0,false)
+}
+let selected=0
+function playLesson(i,start=true){
+ selected=i;let [title,url]=lessons[i]
+ pick('topic').textContent=title;pick('direct').href=url
+ document.querySelectorAll('.lesson').forEach((el,k)=>el.classList.toggle('yes',i===k))
+ vid.src=url;vid.style.aspectRatio=i===16||i===17||i===20?'16 / 9':'9 / 16'
+ if(start){pick('player').scrollIntoView();vid.play().catch(()=>{})}
+}
+function route(){if(location.hash==='#videos')library();else home()}
+window.addEventListener('hashchange',route)
+route()
 </script></html>
